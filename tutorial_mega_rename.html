@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renomear arquivos em lote no MEGA com MEGAcmd</title>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("tema");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  --bg: #f2f5f7; --surface: #ffffff; --ink: #14212b; --muted: #55656f;
+  --line: #d5dde2; --accent: #0a7a74; --accent-ink: #ffffff;
+  --code-bg: #101c24; --code-ink: #dbe7ee; --ok: #8ee0a8; --skip: #f2c46d; --dim: #8fa3af;
+  --note-bg: #e4f1ef; --warn-bg: #fbf0d9; --warn-line: #b7791f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e171d; --surface: #152129; --ink: #e3edf2; --muted: #9bb0bc;
+    --line: #263642; --accent: #4fd1c5; --accent-ink: #08201e;
+    --code-bg: #0a1217; --code-ink: #d3e2ea; --ok: #8ee0a8; --skip: #f2c46d; --dim: #7f94a1;
+    --note-bg: #14302e; --warn-bg: #2f2713; --warn-line: #d9a441;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e171d; --surface: #152129; --ink: #e3edf2; --muted: #9bb0bc;
+  --line: #263642; --accent: #4fd1c5; --accent-ink: #08201e;
+  --code-bg: #0a1217; --code-ink: #d3e2ea; --ok: #8ee0a8; --skip: #f2c46d; --dim: #7f94a1;
+  --note-bg: #14302e; --warn-bg: #2f2713; --warn-line: #d9a441;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 1rem/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: background .2s, color .2s;
+}
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+header.top {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: space-between; gap: 1rem; padding: .7rem 1.25rem;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+header.top strong { font-family: Georgia, "Iowan Old Style", Palatino, serif; font-size: 1.05rem; }
+#tema {
+  display: inline-flex; align-items: center; gap: .5rem; cursor: pointer;
+  padding: .45rem .9rem; border-radius: 999px; font: inherit; font-size: .9rem;
+  color: var(--ink); background: transparent; border: 1px solid var(--line);
+}
+#tema:hover { border-color: var(--accent); }
+#tema .ico { width: 1.1em; height: 1.1em; }
+
+.layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; max-width: 70rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+nav.toc { position: sticky; top: 5rem; align-self: start; font-size: .92rem; }
+nav.toc p { margin: 0 0 .6rem; color: var(--muted); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
+nav.toc a { display: block; padding: .3rem 0 .3rem .9rem; color: var(--muted); text-decoration: none; margin-left: -2px; border-left: 2px solid transparent; }
+nav.toc a:hover { color: var(--ink); border-left-color: var(--accent); }
+
+main { max-width: 46rem; }
+h1, h2, h3 { font-family: Georgia, "Iowan Old Style", Palatino, serif; line-height: 1.2; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin: 0 0 .6rem; }
+h2 { font-size: 1.55rem; margin: 3rem 0 .8rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+.lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 1.5rem; }
+p, li { max-width: 68ch; }
+
+code { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; font-size: .9em; background: var(--note-bg); padding: .1em .35em; border-radius: 4px; }
+.code { position: relative; margin: 1rem 0; }
+pre { margin: 0; padding: 2.4rem 1.1rem 1rem; overflow-x: auto; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; font: .88rem/1.6 ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.copiar { position: absolute; top: .5rem; right: .5rem; padding: .25rem .65rem; font: inherit; font-size: .78rem; cursor: pointer; color: var(--code-ink); background: transparent; border: 1px solid #ffffff40; border-radius: 6px; }
+.copiar:hover { border-color: var(--accent); }
+.c { color: var(--dim); } .ok { color: var(--ok); } .sk { color: var(--skip); }
+
+.note, .warn { margin: 1.2rem 0; padding: .8rem 1rem; border-radius: 8px; border-left: 4px solid var(--accent); background: var(--note-bg); }
+.warn { border-left-color: var(--warn-line); background: var(--warn-bg); }
+.note p, .warn p { margin: 0; }
+
+.tbl { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; background: var(--surface); }
+th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--note-bg); }
+
+ol.passos { padding-left: 1.3rem; }
+ol.passos li { margin-bottom: .6rem; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .2rem 1rem; margin: .6rem 0; }
+summary { cursor: pointer; padding: .6rem 0; font-weight: 600; }
+details[open] summary { margin-bottom: .2rem; }
+
+@media (max-width: 52rem) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  nav.toc { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <strong>Tutorial: renomear em lote no MEGA</strong>
+  <button id="tema" type="button" aria-pressed="false">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="ico-path" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <span id="tema-txt">Modo escuro</span>
+  </button>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Índice">
+  <p>Neste tutorial</p>
+  <ol>
+    <li><a href="#preparar">Preparar o ambiente</a></li>
+    <li><a href="#login">Entrar na conta MEGA</a></li>
+    <li><a href="#script">Salvar o script</a></li>
+    <li><a href="#uso">Como o comando funciona</a></li>
+    <li><a href="#opcoes">Opções disponíveis</a></li>
+    <li><a href="#substituir">Substituir textos</a></li>
+    <li><a href="#posicao">Apagar caracteres por posição</a></li>
+    <li><a href="#tamanho">Filtrar pelo tamanho do título</a></li>
+    <li><a href="#subpastas">Pastas com subpastas</a></li>
+    <li><a href="#contar">Contar arquivos</a></li>
+    <li><a href="#exemplos">Exemplos práticos</a></li>
+    <li><a href="#ignorar">Como o script ignora arquivos</a></li>
+    <li><a href="#conflitos">Nomes repetidos</a></li>
+    <li><a href="#terminar">Ao terminar</a></li>
+    <li><a href="#problemas">Problemas comuns</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Renomear arquivos em lote no MEGA</h1>
+<p class="lead">Adicione ou remova prefixos, sufixos e trechos, substitua um texto por outro e apague caracteres por posição, em vários arquivos de uma vez, usando o MEGAcmd e o script <code>mega_rename.py</code>. Arquivos que já têm o prefixo ou sufixo são ignorados.</p>
+
+<h2 id="preparar">Preparar o ambiente</h2>
+<p>Você precisa de duas ferramentas instaladas no computador:</p>
+<ol class="passos">
+  <li><strong>MEGAcmd</strong>: baixe o instalador para o seu sistema em <a href="https://mega.io/cmd" target="_blank" rel="noopener">mega.io/cmd</a>. Ele disponibiliza comandos como <code>mega-login</code>, <code>mega-ls</code> e <code>mega-mv</code>.</li>
+  <li><strong>Python 3</strong>: baixe em <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a>. No Windows, marque a opção “Add Python to PATH” durante a instalação.</li>
+</ol>
+<p>Depois de instalar, abra um terminal novo (PowerShell, Prompt de Comando ou Terminal) e confira:</p>
+<div class="code"><pre><code>mega-version
+python --version</code></pre></div>
+<div class="note"><p>No Linux e no macOS, use <code>python3</code> no lugar de <code>python</code> em todos os comandos deste tutorial.</p></div>
+<p>Na primeira vez, o <code>mega-version</code> pode mostrar <code>MEGAcmd Server not running. Initiating in the background...</code>. Isso é normal: ele liga o servidor do MEGAcmd e em seguida mostra a versão.</p>
+
+<h3>Se o Windows não reconhecer o <code>mega-version</code></h3>
+<p>O instalador do MEGAcmd para Windows não coloca a pasta dele no PATH. Por isso o PowerShell mostra <code>O termo 'mega-version' não é reconhecido</code>. Primeiro confira se o MEGAcmd está instalado:</p>
+<div class="code"><pre><code>Test-Path "$env:LOCALAPPDATA\MEGAcmd\mega-version.bat"</code></pre></div>
+<ul>
+  <li><code>False</code>: o MEGAcmd não está instalado. Instale pelo <a href="https://mega.io/cmd" target="_blank" rel="noopener">mega.io/cmd</a> e confira de novo.</li>
+  <li><code>True</code>: está instalado. Adicione a pasta ao PATH do seu usuário com o comando abaixo (a alteração é permanente):</li>
+</ul>
+<div class="code"><pre><code>$p = [Environment]::GetEnvironmentVariable("Path", "User")
+[Environment]::SetEnvironmentVariable("Path", "$p;$env:LOCALAPPDATA\MEGAcmd", "User")</code></pre></div>
+<p>Depois <strong>feche o PowerShell e abra outro</strong>, porque o terminal só lê o PATH quando abre. Rode <code>mega-version</code> de novo.</p>
+<div class="note"><p>Para testar só na janela atual, sem alterar o PATH permanente: <code>$env:Path += ";$env:LOCALAPPDATA\MEGAcmd"</code></p></div>
+<p>O script precisa disso também: ele chama <code>mega-ls</code>, <code>mega-mv</code> e <code>mega-whoami</code> pelo PATH. Se o terminal não acha o <code>mega-version</code>, o script não acha os outros comandos.</p>
+
+<h2 id="login">Entrar na conta MEGA</h2>
+<p>O script usa a sessão do MEGAcmd. Entre uma única vez; a sessão fica salva.</p>
+<div class="warn"><p><strong><code>mega-login</code> não pede a senha.</strong> Se você digitar só <code>mega-login seu@email.com</code> no PowerShell, aparece o erro <code>Extra args required in non-interactive mode</code>. Comandos <code>mega-*</code> rodam em modo não interativo e esperam a senha no próprio comando. Use uma das duas opções abaixo.</p></div>
+
+<h3>Opção 1: pelo MEGAcmdShell (recomendada)</h3>
+<p>Assim a senha é digitada numa tela de senha e não fica gravada em lugar nenhum. Abra o shell do MEGA:</p>
+<div class="code"><pre><code>&amp; "$env:LOCALAPPDATA\MEGAcmd\MEGAcmdShell.exe"</code></pre></div>
+<p>Dentro dele, rode o login. O shell pede a senha e, se a conta usar verificação em duas etapas, o código:</p>
+<div class="code"><pre><code>login seu@email.com</code></pre></div>
+<p>Depois digite <code>exit</code> para voltar ao PowerShell. A sessão continua salva; o próximo comando <code>mega-*</code> liga o servidor de novo sozinho.</p>
+<div class="note"><p>Use <code>exit</code>, não <code>logout</code>. O <code>logout</code> encerra a sessão e o script deixa de funcionar até você entrar de novo. Veja <a href="#terminar">Ao terminar</a>.</p></div>
+
+<h3>Opção 2: senha direto no comando</h3>
+<div class="code"><pre><code>mega-login seu@email.com 'SUA_SENHA'</code></pre></div>
+<p>Com verificação em duas etapas, o código vem <strong>antes</strong> do e-mail:</p>
+<div class="code"><pre><code>mega-login --auth-code=123456 seu@email.com 'SUA_SENHA'</code></pre></div>
+<p>Coloque a senha entre <strong>aspas simples</strong>. Com aspas duplas, o PowerShell interpreta um <code>$</code> dentro da senha e ela chega errada.</p>
+<div class="warn"><p><strong>A senha fica no histórico do PowerShell</strong>, gravada em texto num arquivo. Depois de logar, apague esse histórico:</p></div>
+<div class="code"><pre><code>Remove-Item (Get-PSReadLineOption).HistorySavePath</code></pre></div>
+
+<h3>Confirmar o login</h3>
+<p>De volta ao PowerShell, confira a conta e liste a pasta raiz:</p>
+<div class="code"><pre><code>mega-whoami
+mega-ls /</code></pre></div>
+<p>Se aparecer seu e-mail e as pastas da conta, está tudo pronto.</p>
+
+<h2 id="script">Salvar o script</h2>
+<ol class="passos">
+  <li>Salve o arquivo <code>mega_rename.py</code> em uma pasta fácil, como <code>Documentos/mega</code>.</li>
+  <li>Abra o terminal nessa pasta.</li>
+  <li>Teste se o script abre a ajuda:</li>
+</ol>
+<div class="code"><pre><code>python mega_rename.py --help</code></pre></div>
+
+<h2 id="uso">Como o comando funciona</h2>
+<p>Todo comando segue o mesmo formato: o script, a pasta do MEGA onde estão os arquivos e uma ou mais operações.</p>
+<div class="code"><pre><code>python mega_rename.py <span class="sk">/PASTA/NO/MEGA</span> <span class="ok">--operação valor</span> <span class="c">[opções extras]</span></code></pre></div>
+<p>O caminho da pasta é o caminho dentro da sua conta MEGA, começando por <code>/</code>. Se o caminho tiver espaços, coloque entre aspas: <code>"/Meus Vídeos/Jogos"</code>.</p>
+<div class="warn"><p><strong>Simule antes de renomear.</strong> Adicione <code>--dry-run</code> ao comando para ver a lista do que seria alterado, sem mudar nada. Só depois rode sem essa opção.</p></div>
+
+<h2 id="opcoes">Opções disponíveis</h2>
+<h3>Operações</h3>
+<div class="tbl"><table>
+  <tr><th>Opção</th><th>O que faz</th></tr>
+  <tr><td><code>--add-prefix TXT</code></td><td>Adiciona um prefixo. Ignora o arquivo se o nome já começar com ele.</td></tr>
+  <tr><td><code>--remove-prefix TXT</code></td><td>Remove o prefixo, se o nome começar com ele.</td></tr>
+  <tr><td><code>--add-suffix TXT</code></td><td>Adiciona um sufixo antes da extensão. Ignora se o nome já terminar com ele.</td></tr>
+  <tr><td><code>--remove-suffix TXT</code></td><td>Remove o sufixo antes da extensão, se existir.</td></tr>
+  <tr><td><code>--remove-segment TXT</code></td><td>Remove um trecho de qualquer posição do nome. Pode ser repetida.</td></tr>
+  <tr><td><code>--replace DE PARA</code></td><td>Substitui todas as ocorrências do texto <code>DE</code> pelo texto <code>PARA</code>. Pode ser repetida. Veja <a href="#substituir">Substituir textos</a>.</td></tr>
+  <tr><td><code>--delete-chars POS QTD</code></td><td>Apaga <code>QTD</code> caracteres a partir da posição <code>POS</code>. Posição <code>1</code> é o primeiro caractere; <code>-1</code> é o último antes da extensão. Pode ser repetida. Veja <a href="#posicao">Apagar caracteres por posição</a>.</td></tr>
+</table></div>
+<p>Todas as operações mexem só no nome. A extensão (<code>.jpg</code>, <code>.mp4</code>…) nunca é alterada.</p>
+<p>Você pode combinar várias operações no mesmo comando. A ordem de aplicação é sempre:</p>
+<ol class="passos">
+  <li>apagar caracteres por posição (<code>--delete-chars</code>)</li>
+  <li>substituir textos (<code>--replace</code>)</li>
+  <li>remover trechos (<code>--remove-segment</code>)</li>
+  <li>remover prefixo, depois remover sufixo</li>
+  <li>adicionar prefixo, depois adicionar sufixo</li>
+</ol>
+
+<h3>Filtros e controles</h3>
+<div class="tbl"><table>
+  <tr><th>Opção</th><th>O que faz</th></tr>
+  <tr><td><code>--filter "*.jpg"</code></td><td>Processa só os nomes que combinam com o padrão.</td></tr>
+  <tr><td><code>--ext .mp4</code></td><td>Processa só arquivos com essa extensão.</td></tr>
+  <tr><td><code>--longer-than N</code></td><td>Processa só títulos com <strong>mais de</strong> <code>N</code> caracteres, contados sem a extensão. Veja <a href="#tamanho">Filtrar pelo tamanho do título</a>.</td></tr>
+  <tr><td><code>--shorter-than N</code></td><td>Processa só títulos com <strong>menos de</strong> <code>N</code> caracteres, contados sem a extensão.</td></tr>
+  <tr><td><code>--ignore-case</code></td><td>Não diferencia maiúsculas de minúsculas ao comparar.</td></tr>
+  <tr><td><code>--regex</code></td><td>Trata o <code>--replace</code> e o <code>--remove-segment</code> como expressões regulares.</td></tr>
+  <tr><td><code>-r</code> ou <code>--recursive</code></td><td>Inclui os arquivos de todas as subpastas, em qualquer nível. Sem ela, só a pasta indicada é processada. Veja <a href="#subpastas">Pastas com subpastas</a>.</td></tr>
+  <tr><td><code>--include-folders</code></td><td>Também renomeia pastas. Por padrão, só arquivos são renomeados, mesmo com <code>-r</code>.</td></tr>
+  <tr><td><code>--on-conflict number</code></td><td>Se o novo nome já existir, acrescenta <code>(1)</code>, <code>(2)</code>… em vez de ignorar o arquivo. Veja <a href="#conflitos">Nomes repetidos</a>.</td></tr>
+  <tr><td><code>-c</code> ou <code>--count</code></td><td>Só conta os arquivos, por pasta e no total, sem renomear nada. Com <code>-r</code>, inclui as subpastas. Veja <a href="#contar">Contar arquivos</a>.</td></tr>
+  <tr><td><code>-n</code> ou <code>--dry-run</code></td><td>Só mostra o resultado, sem renomear.</td></tr>
+  <tr><td><code>-y</code></td><td>Não pede confirmação antes de renomear.</td></tr>
+</table></div>
+
+<h2 id="substituir">Substituir textos</h2>
+<p>O <code>--replace</code> recebe dois valores: o texto que existe hoje e o texto que vai entrar no lugar. Todas as ocorrências no nome são trocadas.</p>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --replace "jogo" "partida" --dry-run
+<span class="c"># jogo_final_jogo.mp4  -&gt;  partida_final_partida.mp4</span></code></pre></div>
+
+<h3>Várias substituições no mesmo comando</h3>
+<p>Repita a opção. As substituições são feitas na ordem em que aparecem:</p>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --replace "_" " " --replace "jogo" "partida"
+<span class="c"># jogo_final.mp4  -&gt;  partida final.mp4</span></code></pre></div>
+
+<h3>Substituir por nada (apagar um trecho)</h3>
+<p>Para apagar um texto, use o <code>--remove-segment</code>, e não <code>--replace</code> com aspas vazias:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --remove-segment "copia de "</code></pre></div>
+<div class="warn"><p><strong>Evite <code>--replace "texto" ""</code> no PowerShell.</strong> O Windows PowerShell descarta argumentos vazios (<code>""</code>) antes de entregá-los ao Python. A opção seguinte do comando (por exemplo, <code>-r</code>) passa a ser lida como o texto de substituição e deixa de funcionar: as subpastas somem da lista e o trecho é trocado por “-r”. O script agora detecta esse caso e para com uma mensagem de erro, sem renomear nada.</p></div>
+
+<h3>Maiúsculas e minúsculas</h3>
+<p>Por padrão, <code>jogo</code> não encontra <code>Jogo</code>. Acrescente <code>--ignore-case</code> para encontrar as duas formas.</p>
+
+<h3>Com expressão regular</h3>
+<p>Com <code>--regex</code>, o primeiro valor vira um padrão e o segundo pode usar os grupos capturados (<code>\1</code>, <code>\2</code>…). Este exemplo inverte uma data no início do nome:</p>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --regex --replace "(\d{4})-(\d{2})-(\d{2})" "\3.\2.\1"
+<span class="c"># 2025-01-03 gol.mp4  -&gt;  03.01.2025 gol.mp4</span></code></pre></div>
+<div class="note"><p>No PowerShell, padrões com <code>$</code> devem ficar entre aspas simples: <code>'fim$'</code>.</p></div>
+
+<h2 id="posicao">Apagar caracteres por posição</h2>
+<p>O <code>--delete-chars</code> recebe dois números: a <strong>posição</strong> onde a exclusão começa e a <strong>quantidade</strong> de caracteres a apagar. A exclusão sempre segue para a direita a partir da posição.</p>
+<ul>
+  <li><strong>Posição positiva</strong> conta do início: <code>1</code> é o primeiro caractere, <code>2</code> o segundo, e assim por diante.</li>
+  <li><strong>Posição negativa</strong> conta do fim do nome, sem a extensão: <code>-1</code> é o último caractere, <code>-2</code> o penúltimo.</li>
+  <li>A posição <code>0</code> não existe.</li>
+</ul>
+<p>Veja as posições no nome <code>IMG_0001.jpg</code>:</p>
+<div class="tbl"><table>
+  <tr><th>Caractere</th><td><code>I</code></td><td><code>M</code></td><td><code>G</code></td><td><code>_</code></td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td><td><code>1</code></td></tr>
+  <tr><th>Do início</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+  <tr><th>Do fim</th><td>-8</td><td>-7</td><td>-6</td><td>-5</td><td>-4</td><td>-3</td><td>-2</td><td>-1</td></tr>
+</table></div>
+
+<h3>Apagar os primeiros caracteres</h3>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 1 4
+<span class="c"># IMG_0001.jpg  -&gt;  0001.jpg</span></code></pre></div>
+
+<h3>Apagar os últimos caracteres</h3>
+<p>Para apagar os <em>N</em> últimos, use posição <code>-N</code> e quantidade <code>N</code>:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars -3 3
+<span class="c"># foto_ABC.jpg  -&gt;  foto_.jpg</span></code></pre></div>
+
+<h3>Apagar do meio</h3>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 5 2
+<span class="c"># IMG_0001.jpg  -&gt;  IMG_01.jpg</span></code></pre></div>
+
+<h3>Várias exclusões no mesmo comando</h3>
+<p>Repita a opção. Todas as posições são contadas no <strong>nome original</strong>, então uma exclusão não desloca a outra:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 1 1 --delete-chars -1 1
+<span class="c"># abcdef.jpg  -&gt;  bcde.jpg</span></code></pre></div>
+
+<h3>Nomes de tamanhos diferentes</h3>
+<p>A posição é a mesma para todos os arquivos, mas cada nome tem um tamanho. Se a posição não existir em um nome (por exemplo, posição <code>10</code> num nome de 3 caracteres), nada é apagado nele e o motivo aparece na lista. Se o nome inteiro for apagado, o arquivo é ignorado.</p>
+<div class="warn"><p><strong>Simule sempre com <code>--dry-run</code>.</strong> Exclusão por posição apaga caracteres diferentes em nomes com formatos diferentes. Use <code>--filter</code> ou <code>--ext</code> para limitar aos arquivos que seguem o mesmo padrão.</p></div>
+
+<h2 id="tamanho">Filtrar pelo tamanho do título</h2>
+<p>Use estes filtros quando quiser aplicar as operações só aos títulos longos (ou só aos curtos). Os arquivos fora do limite aparecem como <strong>IGNORAR</strong> e não são tocados.</p>
+<div class="tbl"><table>
+  <tr><th>Opção</th><th>Arquivos processados</th></tr>
+  <tr><td><code>--longer-than 15</code></td><td>Títulos com 16 caracteres ou mais (mais de 15)</td></tr>
+  <tr><td><code>--shorter-than 15</code></td><td>Títulos com 14 caracteres ou menos (menos de 15)</td></tr>
+</table></div>
+
+<h3>Como os caracteres são contados</h3>
+<ul>
+  <li>A contagem é feita <strong>sem a extensão</strong>: <code>praia_2025.jpg</code> tem 10 caracteres.</li>
+  <li>Espaços, sinais e acentos contam como um caractere cada.</li>
+  <li>O tamanho é medido no <strong>nome original</strong>, antes de qualquer alteração do comando.</li>
+  <li>Com <code>--include-folders</code>, o nome da pasta é contado inteiro.</li>
+</ul>
+
+<h3>Exemplo: apagar os 5 últimos caracteres só dos títulos longos</h3>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --longer-than 15 --delete-chars -5 5 --dry-run</code></pre></div>
+<div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Videos/um_titulo_bem_longo_mesmo.mp4  -&gt;  um_titulo_bem_longo_.mp4
+<span class="sk">IGNORAR</span>   /Videos/gol_final.mp4  <span class="c">(título com 9 caracteres, filtro: mais de 15)</span>
+<span class="sk">IGNORAR</span>   /Videos/exatamente15cha.mp4  <span class="c">(título com 15 caracteres, filtro: mais de 15)</span></code></pre></div>
+<p>Um título com exatamente 15 caracteres <strong>não</strong> passa no <code>--longer-than 15</code>. Para incluí-lo, use <code>--longer-than 14</code>.</p>
+
+<h3>Definir uma faixa</h3>
+<p>Use os dois filtros juntos. Este comando processa só títulos entre 11 e 19 caracteres:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --longer-than 10 --shorter-than 20 --add-suffix _ok --dry-run</code></pre></div>
+
+<h3>Combinar com outras opções</h3>
+<p>O filtro vale para o comando inteiro: todas as operações do comando são aplicadas só aos arquivos que passam nele. Ele também funciona junto com <code>-r</code>, <code>--ext</code> e <code>--filter</code>.</p>
+<p>Para tratar títulos longos e curtos de formas diferentes, rode dois comandos, um com cada filtro:</p>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --longer-than 15 --delete-chars -5 5
+python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pre></div>
+<div class="note"><p>Rode os dois na ordem certa. Depois do primeiro comando, alguns títulos longos ficam mais curtos e podem passar a entrar no filtro do segundo. Simule com <code>--dry-run</code> antes de cada um.</p></div>
+
+<h2 id="subpastas">Pastas com subpastas</h2>
+<p>Você escolhe se os arquivos das subpastas entram ou não na renomeação.</p>
+
+<h3>Sem <code>-r</code>: só a pasta indicada (padrão)</h3>
+<p>O script renomeia apenas os arquivos que estão diretamente na pasta do comando. As subpastas ficam intactas.</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_</code></pre></div>
+<div class="tbl"><table>
+  <tr><th>Arquivo</th><th>Resultado</th></tr>
+  <tr><td><code>/Fotos/gol.jpg</code></td><td>Renomeado para <code>futebol_gol.jpg</code></td></tr>
+  <tr><td><code>/Fotos/2025/treino.jpg</code></td><td>Não é tocado</td></tr>
+</table></div>
+
+<h3>Com <code>-r</code>: inclui todas as subpastas</h3>
+<p>O script entra em todas as subpastas, em qualquer nível de profundidade.</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_ -r</code></pre></div>
+<div class="tbl"><table>
+  <tr><th>Arquivo</th><th>Resultado</th></tr>
+  <tr><td><code>/Fotos/gol.jpg</code></td><td>Renomeado</td></tr>
+  <tr><td><code>/Fotos/2025/treino.jpg</code></td><td>Renomeado</td></tr>
+  <tr><td><code>/Fotos/2025/Janeiro/final.jpg</code></td><td>Renomeado</td></tr>
+</table></div>
+
+<h3>Os nomes das pastas não mudam</h3>
+<p>Mesmo com <code>-r</code>, só os arquivos dentro das pastas são renomeados. As pastas <code>2025</code> e <code>Janeiro</code> continuam com o mesmo nome. Para renomear as pastas também, acrescente <code>--include-folders</code>.</p>
+
+<h3>Confira antes com <code>--dry-run</code></h3>
+<p>Na simulação, cada linha mostra o caminho completo do arquivo. Assim você vê exatamente quais subpastas entraram antes de alterar qualquer coisa:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_ -r --dry-run</code></pre></div>
+<div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Fotos/gol.jpg  -&gt;  futebol_gol.jpg
+<span class="ok">RENOMEAR</span>  /Fotos/2025/treino.jpg  -&gt;  futebol_treino.jpg
+<span class="ok">RENOMEAR</span>  /Fotos/2025/Janeiro/final.jpg  -&gt;  futebol_final.jpg</code></pre></div>
+
+<h3>Combinar com filtros</h3>
+<p>O <code>-r</code> funciona junto com <code>--ext</code> e <code>--filter</code>. Este comando renomeia só os vídeos <code>.mp4</code> de todas as subpastas:</p>
+<div class="code"><pre><code>python mega_rename.py "/Videos" --add-prefix futebol_ -r --ext .mp4 --dry-run</code></pre></div>
+
+<h2 id="contar">Contar arquivos</h2>
+<p>Use <code>--count</code> (ou <code>-c</code>) para saber quantos arquivos existem antes de renomear. Nesse modo o script só lê as pastas: nada é alterado e não é preciso informar nenhuma operação.</p>
+
+<h3>Só a pasta indicada</h3>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --count</code></pre></div>
+<div class="code"><pre><code>  /Fotos       2 arquivo(s)     2 subpasta(s)
+
+  --------------------------------------------------
+  Subpastas:           2 (não percorridas)
+  <span class="c">Os arquivos dentro das subpastas não foram contados. Use -r para incluí-los.</span>
+  --------------------------------------------------
+  <span class="ok">TOTAL DE ARQUIVOS:   2  (só esta pasta)</span>
+  --------------------------------------------------</code></pre></div>
+
+<h3>Pasta principal e todas as subpastas</h3>
+<p>Acrescente <code>-r</code>. O script mostra uma linha por pasta, em qualquer nível, e o total geral:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --count -r</code></pre></div>
+<div class="code"><pre><code>  /Fotos                    2 arquivo(s)     2 subpasta(s)
+  /Fotos/2025               2 arquivo(s)     1 subpasta(s)
+  /Fotos/2025/Janeiro       3 arquivo(s)     0 subpasta(s)
+  /Fotos/Vazia              0 arquivo(s)     0 subpasta(s)
+
+  -----------------------------------------------------------
+  Pastas percorridas:  4 (a principal + 3 subpasta(s))
+  -----------------------------------------------------------
+  <span class="ok">TOTAL DE ARQUIVOS:   7  (pasta e subpastas)</span>
+  -----------------------------------------------------------</code></pre></div>
+<p>A coluna “arquivo(s)” de cada linha conta só os arquivos que estão diretamente naquela pasta. As pastas em si não entram na contagem de arquivos.</p>
+<p>A listagem termina sempre com um resumo, e a última linha é o <strong>TOTAL DE ARQUIVOS</strong>: a soma de todas as pastas listadas. Assim, mesmo com muitas subpastas, o total fica visível no fim da tela.</p>
+
+<h3>Contar com filtros</h3>
+<p>A contagem aceita <code>--ext</code>, <code>--filter</code>, <code>--longer-than</code> e <code>--shorter-than</code>. Assim você sabe quantos arquivos um comando de renomeação vai atingir:</p>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --count -r --ext .jpg --longer-than 15</code></pre></div>
+<div class="code"><pre><code>  /Fotos                    2 arquivo(s)  (0 no filtro)     2 subpasta(s)
+  /Fotos/2025               2 arquivo(s)  (1 no filtro)     1 subpasta(s)
+  ...
+
+  -----------------------------------------------------------
+  Pastas percorridas:  4 (a principal + 3 subpasta(s))
+  <span class="ok">Passam nos filtros:  1 arquivo(s)</span>
+  -----------------------------------------------------------
+  TOTAL DE ARQUIVOS:   7  (pasta e subpastas)
+  -----------------------------------------------------------</code></pre></div>
+<p>Com filtros, o resumo mostra quantos arquivos passam neles, e o <strong>TOTAL DE ARQUIVOS</strong> continua sendo o total existente nas pastas, com ou sem filtro.</p>
+<div class="note"><p>O <code>--count</code> não pode ser usado junto com operações de renomeação. Conte primeiro e depois rode a renomeação em outro comando.</p></div>
+
+<h2 id="exemplos">Exemplos práticos</h2>
+
+<h3>Adicionar o prefixo “futebol_” só onde falta</h3>
+<div class="code"><pre><code>python mega_rename.py /Videos --add-prefix futebol_ --dry-run</code></pre></div>
+<p>O resultado da simulação mostra o que será feito com cada arquivo:</p>
+<div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Videos/gol.mp4  -&gt;  futebol_gol.mp4
+<span class="ok">RENOMEAR</span>  /Videos/treino.mp4  -&gt;  futebol_treino.mp4
+<span class="sk">IGNORAR</span>   /Videos/futebol_final.mp4  <span class="c">(já possui prefixo 'futebol_')</span>
+
+Total: 2 a renomear, 1 ignorado(s).</code></pre></div>
+<p>Se a lista estiver correta, rode de novo sem <code>--dry-run</code> e confirme com <code>s</code>.</p>
+
+<h3>Trocar um prefixo por outro</h3>
+<div class="code"><pre><code>python mega_rename.py /Fotos --remove-prefix IMG_ --add-prefix praia_</code></pre></div>
+
+<h3>Adicionar um sufixo antes da extensão</h3>
+<div class="code"><pre><code>python mega_rename.py /Fotos --add-suffix _2026
+<span class="c"># foto.jpg  -&gt;  foto_2026.jpg</span></code></pre></div>
+
+<h3>Remover trechos indesejados</h3>
+<div class="code"><pre><code>python mega_rename.py /Downloads --remove-segment " (1)" --remove-segment "copia de "</code></pre></div>
+
+<h3>Tirar “IMG_” do início e trocar “_” por espaço</h3>
+<div class="code"><pre><code>python mega_rename.py /Fotos --delete-chars 1 4 --replace "_" " " --dry-run
+<span class="c"># IMG_praia_dia_1.jpg  -&gt;  praia dia 1.jpg</span></code></pre></div>
+
+<h3>Só os arquivos .mp4, incluindo subpastas</h3>
+<div class="code"><pre><code>python mega_rename.py /Videos -r --ext .mp4 --add-prefix futebol_ --yes</code></pre></div>
+
+<h2 id="ignorar">Como o script ignora arquivos</h2>
+<p>Antes de renomear, o script compara cada nome com o prefixo ou sufixo que você quer adicionar.</p>
+<ul>
+  <li>Se o nome já começa com o prefixo, o arquivo é marcado como <strong>IGNORAR</strong> e não é tocado.</li>
+  <li>Se o nome já termina com o sufixo (antes da extensão), o mesmo acontece.</li>
+  <li>Se o novo nome já existir na mesma pasta, o arquivo também é ignorado, para nunca sobrescrever nada. Veja <a href="#conflitos">Nomes repetidos</a>.</li>
+  <li>Se o nome resultante ficaria vazio, o arquivo é ignorado.</li>
+</ul>
+<p>Por isso é seguro rodar o mesmo comando mais de uma vez: na segunda vez, tudo aparece como ignorado.</p>
+
+<h2 id="conflitos">Nomes repetidos</h2>
+<p>O script <strong>nunca sobrescreve um arquivo</strong>. Antes de renomear qualquer coisa, ele confere se o novo nome vai bater com o de outro arquivo ou pasta. Isso pode acontecer de três formas:</p>
+<ul>
+  <li><strong>O nome já existe na pasta.</strong> Exemplo: remover o sufixo <code>_1</code> de <code>foto_1.jpg</code> quando já existe <code>foto.jpg</code>.</li>
+  <li><strong>Dois arquivos ficariam com o mesmo nome.</strong> Exemplo: <code>foto_A.jpg</code> e <code>foto_B.jpg</code> com <code>--delete-chars -2 2</code>, que levaria os dois a <code>foto.jpg</code>.</li>
+  <li><strong>O nome existe com outra combinação de maiúsculas e minúsculas.</strong> Exemplo: <code>Foto.jpg</code> e <code>foto.jpg</code>. O MEGA aceita os dois na mesma pasta, mas o Windows trata como o mesmo nome e daria conflito ao sincronizar. Por isso o script considera os dois iguais.</li>
+</ul>
+
+<h3>O que fazer com o conflito: <code>--on-conflict</code></h3>
+<div class="tbl"><table>
+  <tr><th>Opção</th><th>O que acontece</th></tr>
+  <tr><td><code>--on-conflict skip</code> (padrão)</td><td>O arquivo em conflito não é renomeado e aparece como IGNORAR com o motivo. Você não precisa escrever essa opção; ela já é o padrão.</td></tr>
+  <tr><td><code>--on-conflict number</code></td><td>O arquivo é renomeado com um número no fim: <code>foto (1).jpg</code>, <code>foto (2).jpg</code>… O script escolhe o primeiro número livre.</td></tr>
+</table></div>
+<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars -2 2 --on-conflict number --dry-run</code></pre></div>
+<div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Fotos/foto_A.jpg  -&gt;  foto.jpg
+<span class="ok">RENOMEAR</span>  /Fotos/foto_B.jpg  -&gt;  foto (1).jpg  <span class="c">('foto.jpg' já existia; numerado)</span></code></pre></div>
+
+<h3>Quando o dono do nome também vai ser renomeado</h3>
+<p>Se o nome desejado pertence a um arquivo que também vai mudar de nome no mesmo comando, o script ajusta a ordem para que ele saia primeiro. Exemplo, com <code>--replace "B" "C" --replace "A" "B"</code>:</p>
+<div class="code"><pre><code><span class="ok">RENOMEAR</span>  /F/B.jpg  -&gt;  C.jpg   <span class="c"># roda primeiro e libera o nome B.jpg</span>
+<span class="ok">RENOMEAR</span>  /F/A.jpg  -&gt;  B.jpg</code></pre></div>
+<p>A lista do <code>--dry-run</code> já aparece na ordem em que as renomeações vão rodar.</p>
+<p>Se dois arquivos quisessem trocar de nome entre si (<code>A</code> vira <code>B</code> e <code>B</code> vira <code>A</code>), não há ordem possível sem um nome temporário. No padrão, os dois são ignorados com o motivo “troca circular”. Com <code>--on-conflict number</code>, um deles recebe número.</p>
+
+<h3>Proteções durante a execução</h3>
+<ul>
+  <li><strong>A pasta mudou depois da listagem:</strong> logo antes de renomear, o script lista as pastas de novo. Se algo mudou (por exemplo, enquanto a pergunta de confirmação estava na tela, ou porque outro aparelho sincronizou), ele para sem renomear nada e pede para rodar o comando de novo.</li>
+  <li><strong>Uma renomeação falhou:</strong> o arquivo continua com o nome antigo. Se outra renomeação dependia de liberar esse nome, ela aparece como <strong>PULADO</strong> em vez de ser executada.</li>
+  <li><strong>Pastas renomeadas:</strong> com <code>-r --include-folders</code>, o conteúdo de cada pasta é renomeado antes da própria pasta, para que os caminhos continuem válidos.</li>
+</ul>
+
+<h2 id="terminar">Ao terminar</h2>
+<p>Você <strong>não precisa</strong> rodar nenhum comando especial ao terminar. Pode simplesmente fechar o PowerShell: nada fica pela metade, porque cada comando do script termina antes de devolver o controle.</p>
+<p>Mesmo assim, vale entender as duas coisas que continuam ativas depois de fechar o terminal:</p>
+<ul>
+  <li><strong>O servidor do MEGAcmd</strong> (<code>MEGAcmdServer.exe</code>): é o programa que os comandos <code>mega-*</code> usam. Ele liga sozinho no primeiro comando (a mensagem <code>Initiating in the background...</code>) e continua rodando em segundo plano até ser encerrado.</li>
+  <li><strong>A sessão da sua conta</strong>: fica salva no computador, para você não precisar digitar a senha de novo da próxima vez.</li>
+</ul>
+<p>Escolha uma das opções abaixo, conforme o caso.</p>
+
+<h3>Opção 1: só fechar o terminal (uso normal)</h3>
+<p>Feche a janela do PowerShell. O servidor e a sessão continuam ativos, e da próxima vez você já pode rodar o script direto.</p>
+
+<h3>Opção 2: encerrar o servidor e manter a sessão</h3>
+<p>Para não deixar o MEGAcmd rodando em segundo plano. Abra o MEGAcmdShell e digite <code>quit</code>:</p>
+<div class="code"><pre><code>&amp; "$env:LOCALAPPDATA\MEGAcmd\MEGAcmdShell.exe"</code></pre></div>
+<div class="code"><pre><code>quit</code></pre></div>
+<p>O servidor é encerrado, mas a sessão continua salva. Da próxima vez, o primeiro comando <code>mega-*</code> liga o servidor de novo e você não precisa fazer login.</p>
+<div class="note"><p>Dentro do MEGAcmdShell, <code>exit</code> e <code>quit</code> fazem a mesma coisa: fecham o shell e o servidor. Para fechar só o shell e deixar o servidor rodando, use <code>quit --only-shell</code>.</p></div>
+
+<h3>Opção 3: sair da conta (computador compartilhado)</h3>
+<p>Se outras pessoas usam o computador, saia da conta. Assim ninguém consegue mexer nos seus arquivos do MEGA pelo terminal:</p>
+<div class="code"><pre><code>mega-logout</code></pre></div>
+<p>Depois disso, a sessão é apagada e o script mostra “você não está logado” até você entrar de novo, com senha, como em <a href="#login">Entrar na conta MEGA</a>.</p>
+<div class="warn"><p><strong>Use o <code>mega-logout</code> também se você fez login com a senha direto no comando</strong> e acha que alguém pode ter visto o histórico do PowerShell. E apague o histórico, como explicado em <a href="#login">Entrar na conta MEGA</a>.</p></div>
+
+<div class="tbl"><table>
+  <tr><th>Situação</th><th>O que fazer</th><th>Precisa de senha na próxima vez?</th></tr>
+  <tr><td>Uso normal no seu computador</td><td>Fechar o PowerShell</td><td>Não</td></tr>
+  <tr><td>Não quer o MEGAcmd em segundo plano</td><td><code>quit</code> no MEGAcmdShell</td><td>Não</td></tr>
+  <tr><td>Computador compartilhado</td><td><code>mega-logout</code></td><td>Sim</td></tr>
+</table></div>
+
+<h2 id="problemas">Problemas comuns</h2>
+<details>
+  <summary>“mega-ls não encontrado”</summary>
+  <p>O MEGAcmd não está no PATH. Siga a parte <a href="#preparar">Se o Windows não reconhecer o mega-version</a> e abra um terminal novo.</p>
+</details>
+<details>
+  <summary>“Extra args required in non-interactive mode”</summary>
+  <p>O <code>mega-login</code> foi rodado sem a senha. Faça o login pelo MEGAcmdShell ou passe a senha no comando, como em <a href="#login">Entrar na conta MEGA</a>.</p>
+</details>
+<details>
+  <summary>“Você não está logado”</summary>
+  <p>A sessão ainda não foi aberta ou já foi encerrada (por exemplo, com <code>logout</code>). Faça o login de novo, como em <a href="#login">Entrar na conta MEGA</a>, e confira com <code>mega-whoami</code>.</p>
+</details>
+<details>
+  <summary>O script não lista nenhum arquivo</summary>
+  <p>Confira o caminho com <code>mega-ls /sua/pasta</code>. Se o caminho estiver certo, rode <code>mega-ls -l /sua/pasta</code> e verifique se cada linha tem o formato: flags, versões, tamanho, data, nome. Versões diferentes do MEGAcmd podem mudar essa saída.</p>
+</details>
+<details>
+  <summary>Renomeei errado. Dá para desfazer?</summary>
+  <p>Prefixo e sufixo, sim: use a operação inversa. Se você adicionou <code>futebol_</code>, rode <code>--remove-prefix futebol_</code>. Uma substituição também pode ser desfeita invertendo os valores, desde que o texto novo não existisse antes nos nomes.</p>
+  <p>Já o <code>--delete-chars</code> e o <code>--remove-segment</code> <strong>não têm volta</strong> pelo script: os caracteres apagados se perdem. Por isso, simule sempre com <code>--dry-run</code> antes de renomear.</p>
+</details>
+<details>
+  <summary>“posição fora do nome”</summary>
+  <p>O nome tem menos caracteres que a posição pedida no <code>--delete-chars</code>, então nada foi apagado nele. Confira a posição ou limite os arquivos com <code>--filter</code>.</p>
+</details>
+<details>
+  <summary>Todos os arquivos aparecem como “título com X caracteres”</summary>
+  <p>Nenhum título passou no filtro de tamanho. Confira o limite: lembre que a contagem é feita sem a extensão e que <code>--longer-than 15</code> exige 16 caracteres ou mais.</p>
+</details>
+<details>
+  <summary>“já existe na pasta”</summary>
+  <p>O novo nome bate com o de outro arquivo ou pasta, ou dois arquivos ficariam com o mesmo nome (por exemplo, <code>foto_A.jpg</code> e <code>foto_B.jpg</code> com <code>--delete-chars -2 2</code>). O script renomeia o primeiro e ignora o segundo, para nunca sobrescrever nada. Se preferir que o segundo receba um número, use <code>--on-conflict number</code>. Veja <a href="#conflitos">Nomes repetidos</a>.</p>
+</details>
+<details>
+  <summary>“o texto '-r' é o nome de uma opção do script”</summary>
+  <p>Você usou <code>--replace "trecho" ""</code> e o PowerShell descartou o <code>""</code>. Use <code>--remove-segment "trecho"</code>, que faz a mesma coisa sem precisar de aspas vazias.</p>
+</details>
+<details>
+  <summary>“troca circular” ou “continua ocupado”</summary>
+  <p>Dois ou mais arquivos dependem do nome um do outro (por exemplo, <code>A</code> vira <code>B</code> e <code>B</code> vira <code>A</code>), e nenhum pode ir primeiro. Faça em dois comandos, passando por um nome temporário, ou use <code>--on-conflict number</code>.</p>
+</details>
+<details>
+  <summary>“o conteúdo da pasta mudou depois da listagem”</summary>
+  <p>Algo foi adicionado, apagado ou renomeado na pasta entre a listagem e a execução. Nada foi alterado. Rode o comando de novo; se outro aparelho estiver sincronizando a pasta, espere terminar.</p>
+</details>
+<details>
+  <summary>“PULADO”</summary>
+  <p>Uma renomeação anterior falhou, e esta dependia do nome que seria liberado. O arquivo ficou como estava. Confira o motivo da falha na linha “FALHOU” e rode o comando de novo.</p>
+</details>
+</main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("tema");
+  var txt = document.getElementById("tema-txt");
+  var path = document.getElementById("ico-path");
+  var MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
+  var SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4";
+
+  function atual() {
+    var t = root.getAttribute("data-theme");
+    if (t) return t;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function pintar() {
+    var escuro = atual() === "dark";
+    btn.setAttribute("aria-pressed", String(escuro));
+    txt.textContent = escuro ? "Modo claro" : "Modo escuro";
+    path.setAttribute("d", escuro ? SUN : MOON);
+  }
+  btn.addEventListener("click", function () {
+    var novo = atual() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", novo);
+    try { localStorage.setItem("tema", novo); } catch (e) {}
+    pintar();
+  });
+  pintar();
+
+  document.querySelectorAll(".code").forEach(function (box) {
+    var b = document.createElement("button");
+    b.className = "copiar"; b.type = "button"; b.textContent = "Copiar";
+    b.addEventListener("click", function () {
+      var texto = box.querySelector("pre").innerText;
+      var feito = function () { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(texto).then(feito); }
+      else { var r = document.createRange(); r.selectNodeContents(box.querySelector("pre")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges(); feito(); }
+    });
+    box.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
