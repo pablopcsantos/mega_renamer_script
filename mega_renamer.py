@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Mega Renamer
+# MEGA Renamer
 # Utilitário desenvolvido de forma independente por Pablo Phillipe Cândido dos Santos
 # para renomear arquivos em lote no MEGA por meio do MEGAcmd.
 # Independently developed by Pablo Phillipe Cândido dos Santos to batch rename
@@ -9,9 +9,13 @@
 # e verificação do projeto são de responsabilidade do autor.
 # Generative AI assisted development. The author is responsible for the
 # project's design, implementation, integration and verification.
+# Desarrollado de forma independiente por Pablo Phillipe Cândido dos Santos
+# para renombrar archivos por lotes en MEGA mediante MEGAcmd. La IA generativa
+# sirvió de apoyo. El autor es responsable de la concepción, implementación,
+# integración y verificación del proyecto.
 # Currículo Lattes: http://lattes.cnpq.br/9500873674712528
 """
-mega_rename.py - Renomeia arquivos em lote no MEGA usando o MEGAcmd.
+mega_renamer.py - Renomeia arquivos em lote no MEGA usando o MEGAcmd.
 
 Funcionalidades:
   --delete-chars POS QTD  apaga QTD caracteres a partir da posição POS
@@ -48,18 +52,18 @@ Pré-requisitos:
      ou com:  mega-login seu@email.com 'SUA_SENHA'
 
 Exemplos:
-  python mega_rename.py /Fotos --add-prefix futebol_ --dry-run
-  python mega_rename.py /Fotos --add-prefix futebol_ --filter "*.jpg"
-  python mega_rename.py /Fotos --remove-prefix IMG_ --add-suffix _2026
-  python mega_rename.py /Fotos --remove-segment " (1)" --remove-segment "copia"
-  python mega_rename.py /Fotos --replace "_" " " --replace "jogo" "partida"
-  python mega_rename.py /Fotos --delete-chars 1 4      (apaga os 4 primeiros)
-  python mega_rename.py /Fotos --delete-chars -3 3     (apaga os 3 últimos)
-  python mega_rename.py /Fotos --count                 (conta só esta pasta)
-  python mega_rename.py /Fotos --count -r              (inclui subpastas)
-  python mega_rename.py /Fotos --longer-than 15 --delete-chars -5 5
+  python mega_renamer.py /Fotos --add-prefix futebol_ --dry-run
+  python mega_renamer.py /Fotos --add-prefix futebol_ --filter "*.jpg"
+  python mega_renamer.py /Fotos --remove-prefix IMG_ --add-suffix _2026
+  python mega_renamer.py /Fotos --remove-segment " (1)" --remove-segment "copia"
+  python mega_renamer.py /Fotos --replace "_" " " --replace "jogo" "partida"
+  python mega_renamer.py /Fotos --delete-chars 1 4      (apaga os 4 primeiros)
+  python mega_renamer.py /Fotos --delete-chars -3 3     (apaga os 3 últimos)
+  python mega_renamer.py /Fotos --count                 (conta só esta pasta)
+  python mega_renamer.py /Fotos --count -r              (inclui subpastas)
+  python mega_renamer.py /Fotos --longer-than 15 --delete-chars -5 5
                                        (só títulos com mais de 15 caracteres)
-  python mega_rename.py /Fotos --recursive --add-prefix futebol_ --yes
+  python mega_renamer.py /Fotos --recursive --add-prefix futebol_ --yes
 """
 
 import argparse

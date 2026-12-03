@@ -139,7 +139,7 @@ details[open] summary { margin-bottom: .2rem; }
 
 <main>
 <h1>Batch rename files in MEGA</h1>
-<p class="lead">Add or remove prefixes, suffixes and text fragments, replace text, or delete characters by position across multiple files using MEGAcmd and the script <code>mega_rename.py</code>. Files that already have the requested prefix or suffix skip that operation.</p>
+<p class="lead">Add or remove prefixes, suffixes and text fragments, replace text, or delete characters by position across multiple files using MEGAcmd and the script <code>mega_renamer.py</code>. Files that already have the requested prefix or suffix skip that operation.</p>
 <p>Commands and sample terminal output are shown as you will see them. In the examples, RENOMEAR means “rename” and IGNORAR means “skip”. Replace sample paths, email addresses and passwords with your own values.</p>
 
 <h2 id="preparar">Set up your environment</h2>
@@ -195,15 +195,15 @@ mega-ls /</code></pre></div>
 
 <h2 id="script">Save the script</h2>
 <ol class="passos">
-  <li>Save <code>mega_rename.py</code> in an easy-to-find folder such as <code>Documentos/mega</code>.</li>
+  <li>Save <code>mega_renamer.py</code> in an easy-to-find folder such as <code>Documentos/mega</code>.</li>
   <li>Open a terminal in that folder.</li>
   <li>Check that the script displays its help:</li>
 </ol>
-<div class="code"><pre><code>python mega_rename.py --help</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py --help</code></pre></div>
 
 <h2 id="uso">How the command works</h2>
 <p>Each command follows the same pattern: the script, the MEGA folder containing your files, and one or more operations.</p>
-<div class="code"><pre><code>python mega_rename.py <span class="sk">/FOLDER/IN/MEGA</span> <span class="ok">--operation value</span> <span class="c">[extra options]</span></code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py <span class="sk">/FOLDER/IN/MEGA</span> <span class="ok">--operation value</span> <span class="c">[extra options]</span></code></pre></div>
 <p>Use the folder path inside your MEGA account, starting with <code>/</code>. Enclose paths containing spaces in quotes, for example <code>"/Meus Vídeos/Jogos"</code>.</p>
 <div class="warn"><p><strong>Preview before renaming.</strong> Add <code>--dry-run</code> to preview the changes without applying them. Review the list before running the command without this option.</p></div>
 
@@ -248,17 +248,17 @@ mega-ls /</code></pre></div>
 
 <h2 id="substituir">Replace text</h2>
 <p>The option <code>--replace</code> takes two values: the current text and its replacement. It replaces every occurrence in the name.</p>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --replace "jogo" "partida" --dry-run
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --replace "jogo" "partida" --dry-run
 <span class="c"># jogo_final_jogo.mp4  -&gt;  partida_final_partida.mp4</span></code></pre></div>
 
 <h3>Multiple replacements in one command</h3>
 <p>Repeat the option. Replacements run in the order you supply them:</p>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --replace "_" " " --replace "jogo" "partida"
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --replace "_" " " --replace "jogo" "partida"
 <span class="c"># jogo_final.mp4  -&gt;  partida final.mp4</span></code></pre></div>
 
 <h3>Replace with nothing (delete text)</h3>
 <p>To delete text, use <code>--remove-segment</code> instead of <code>--replace</code> with empty quotes:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --remove-segment "copia de "</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --remove-segment "copia de "</code></pre></div>
 <div class="warn"><p><strong>Avoid <code>--replace "texto" ""</code> in PowerShell.</strong> Windows PowerShell drops empty arguments (<code>""</code>) before passing them to Python. The next option (for example, <code>-r</code>) can be read as the replacement text and lose its effect: subfolders disappear from the list and the text is replaced with “-r”. The script detects this and stops with an error before renaming anything.</p></div>
 
 <h3>Uppercase and lowercase</h3>
@@ -266,7 +266,7 @@ mega-ls /</code></pre></div>
 
 <h3>Using a regular expression</h3>
 <p>With <code>--regex</code>, the first value is a pattern and the second can refer to captured groups (<code>\1</code>, <code>\2</code>…). This example reverses the order of the date components at the start of a name:</p>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --regex --replace "(\d{4})-(\d{2})-(\d{2})" "\3.\2.\1"
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --regex --replace "(\d{4})-(\d{2})-(\d{2})" "\3.\2.\1"
 <span class="c"># 2025-01-03 gol.mp4  -&gt;  03.01.2025 gol.mp4</span></code></pre></div>
 <div class="note"><p>In PowerShell, enclose patterns containing <code>$</code> in single quotes: <code>'fim$'</code>.</p></div>
 
@@ -285,21 +285,21 @@ mega-ls /</code></pre></div>
 </table></div>
 
 <h3>Delete the first characters</h3>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 1 4
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --delete-chars 1 4
 <span class="c"># IMG_0001.jpg  -&gt;  0001.jpg</span></code></pre></div>
 
 <h3>Delete the last characters</h3>
 <p>To delete the last <em>N</em> characters, use position <code>-N</code> and count <code>N</code>:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars -3 3
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --delete-chars -3 3
 <span class="c"># foto_ABC.jpg  -&gt;  foto_.jpg</span></code></pre></div>
 
 <h3>Delete from the middle</h3>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 5 2
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --delete-chars 5 2
 <span class="c"># IMG_0001.jpg  -&gt;  IMG_01.jpg</span></code></pre></div>
 
 <h3>Multiple deletions in one command</h3>
 <p>Repeat the option. All positions refer to the <strong>original name</strong>, so one deletion does not shift the next:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars 1 1 --delete-chars -1 1
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --delete-chars 1 1 --delete-chars -1 1
 <span class="c"># abcdef.jpg  -&gt;  bcde.jpg</span></code></pre></div>
 
 <h3>Names of different lengths</h3>
@@ -323,7 +323,7 @@ mega-ls /</code></pre></div>
 </ul>
 
 <h3>Example: delete the last five characters only from long names</h3>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --longer-than 15 --delete-chars -5 5 --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --longer-than 15 --delete-chars -5 5 --dry-run</code></pre></div>
 <div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Videos/um_titulo_bem_longo_mesmo.mp4  -&gt;  um_titulo_bem_longo_.mp4
 <span class="sk">IGNORAR</span>   /Videos/gol_final.mp4  <span class="c">(título com 9 caracteres, filtro: mais de 15)</span>
 <span class="sk">IGNORAR</span>   /Videos/exatamente15cha.mp4  <span class="c">(título com 15 caracteres, filtro: mais de 15)</span></code></pre></div>
@@ -332,13 +332,13 @@ mega-ls /</code></pre></div>
 
 <h3>Set a range</h3>
 <p>Combine both filters. This command processes only names between 11 and 19 characters long:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --longer-than 10 --shorter-than 20 --add-suffix _ok --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --longer-than 10 --shorter-than 20 --add-suffix _ok --dry-run</code></pre></div>
 
 <h3>Combine with other options</h3>
 <p>The filter applies to the whole command. Every operation acts only on files that pass the filter. You can also combine it with <code>-r</code>, <code>--ext</code> and <code>--filter</code>.</p>
 <p>To handle long and short names differently, run two commands, one for each filter:</p>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --longer-than 15 --delete-chars -5 5
-python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --longer-than 15 --delete-chars -5 5
+python mega_renamer.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pre></div>
 <div class="note"><p>Choose the order carefully. The first command can shorten long names enough to match the second filter. Preview with <code>--dry-run</code> before each command.</p></div>
 
 <h2 id="subpastas">Working with subfolders</h2>
@@ -346,7 +346,7 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 
 <h3>Without <code>-r</code>: specified folder only (default)</h3>
 <p>The script renames only files directly inside the specified folder. It leaves subfolders untouched.</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-prefix futebol_</code></pre></div>
 <div class="tbl"><table>
   <tr><th>File</th><th>Result</th></tr>
   <tr><td><code>/Fotos/gol.jpg</code></td><td>Renamed to <code>futebol_gol.jpg</code></td></tr>
@@ -355,7 +355,7 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 
 <h3>With <code>-r</code>: include all subfolders</h3>
 <p>The script visits every subfolder at every depth.</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_ -r</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-prefix futebol_ -r</code></pre></div>
 <div class="tbl"><table>
   <tr><th>File</th><th>Result</th></tr>
   <tr><td><code>/Fotos/gol.jpg</code></td><td>Renamed</td></tr>
@@ -368,20 +368,20 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 
 <h3>Preview first with <code>--dry-run</code></h3>
 <p>Each line of the preview shows the full file path, so you can see exactly which subfolders are included before making any changes:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --add-prefix futebol_ -r --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-prefix futebol_ -r --dry-run</code></pre></div>
 <div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Fotos/gol.jpg  -&gt;  futebol_gol.jpg
 <span class="ok">RENOMEAR</span>  /Fotos/2025/treino.jpg  -&gt;  futebol_treino.jpg
 <span class="ok">RENOMEAR</span>  /Fotos/2025/Janeiro/final.jpg  -&gt;  futebol_final.jpg</code></pre></div>
 
 <h3>Combine with filters</h3>
 <p>The flag <code>-r</code> works with <code>--ext</code> and <code>--filter</code>. This command renames only <code>.mp4</code> videos across all subfolders:</p>
-<div class="code"><pre><code>python mega_rename.py "/Videos" --add-prefix futebol_ -r --ext .mp4 --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Videos" --add-prefix futebol_ -r --ext .mp4 --dry-run</code></pre></div>
 
 <h2 id="contar">Count files</h2>
 <p>Use <code>--count</code> (or <code>-c</code>) to see how many files exist before renaming. In this mode the script only reads the folders. It makes no changes and requires no rename operation.</p>
 
 <h3>Specified folder only</h3>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --count</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --count</code></pre></div>
 <div class="code"><pre><code>  /Fotos       2 arquivo(s)     2 subpasta(s)
 
   --------------------------------------------------
@@ -394,7 +394,7 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 
 <h3>Top folder and all subfolders</h3>
 <p>Add <code>-r</code>. The script prints one row per folder, at any depth, and a grand total:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --count -r</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --count -r</code></pre></div>
 <div class="code"><pre><code>  /Fotos                    2 arquivo(s)     2 subpasta(s)
   /Fotos/2025               2 arquivo(s)     1 subpasta(s)
   /Fotos/2025/Janeiro       3 arquivo(s)     0 subpasta(s)
@@ -412,7 +412,7 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 
 <h3>Count with filters</h3>
 <p>Counting supports <code>--ext</code>, <code>--filter</code>, <code>--longer-than</code> and <code>--shorter-than</code>. Use these to see how many files a rename command would affect:</p>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --count -r --ext .jpg --longer-than 15</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --count -r --ext .jpg --longer-than 15</code></pre></div>
 <div class="code"><pre><code>  /Fotos                    2 arquivo(s)  (0 no filtro)     2 subpasta(s)
   /Fotos/2025               2 arquivo(s)  (1 no filtro)     1 subpasta(s)
   ...
@@ -429,7 +429,7 @@ python mega_rename.py "/Videos" --shorter-than 16 --add-prefix curto_</code></pr
 <h2 id="exemplos">Practical examples</h2>
 
 <h3>Add the prefix “futebol_” only where it is missing</h3>
-<div class="code"><pre><code>python mega_rename.py /Videos --add-prefix futebol_ --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py /Videos --add-prefix futebol_ --dry-run</code></pre></div>
 <p>The preview shows what will happen to each file:</p>
 <div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Videos/gol.mp4  -&gt;  futebol_gol.mp4
 <span class="ok">RENOMEAR</span>  /Videos/treino.mp4  -&gt;  futebol_treino.mp4
@@ -440,21 +440,21 @@ Total: 2 a renomear, 1 ignorado(s).</code></pre></div>
 <p>If the list looks correct, run the command again without <code>--dry-run</code> and confirm with <code>s</code>.</p>
 
 <h3>Replace one prefix with another</h3>
-<div class="code"><pre><code>python mega_rename.py /Fotos --remove-prefix IMG_ --add-prefix praia_</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py /Fotos --remove-prefix IMG_ --add-prefix praia_</code></pre></div>
 
 <h3>Add a suffix before the extension</h3>
-<div class="code"><pre><code>python mega_rename.py /Fotos --add-suffix _2026
+<div class="code"><pre><code>python mega_renamer.py /Fotos --add-suffix _2026
 <span class="c"># foto.jpg  -&gt;  foto_2026.jpg</span></code></pre></div>
 
 <h3>Remove unwanted text</h3>
-<div class="code"><pre><code>python mega_rename.py /Downloads --remove-segment " (1)" --remove-segment "copia de "</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py /Downloads --remove-segment " (1)" --remove-segment "copia de "</code></pre></div>
 
 <h3>Remove the initial “IMG_” and replace underscores with spaces</h3>
-<div class="code"><pre><code>python mega_rename.py /Fotos --delete-chars 1 4 --replace "_" " " --dry-run
+<div class="code"><pre><code>python mega_renamer.py /Fotos --delete-chars 1 4 --replace "_" " " --dry-run
 <span class="c"># IMG_praia_dia_1.jpg  -&gt;  praia dia 1.jpg</span></code></pre></div>
 
 <h3>Process only .mp4 files, including those in subfolders</h3>
-<div class="code"><pre><code>python mega_rename.py /Videos -r --ext .mp4 --add-prefix futebol_ --yes</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py /Videos -r --ext .mp4 --add-prefix futebol_ --yes</code></pre></div>
 
 <h2 id="ignorar">How the script skips files</h2>
 <p>Before renaming, the script compares each name with the prefix or suffix you want to add.</p>
@@ -480,7 +480,7 @@ Total: 2 a renomear, 1 ignorado(s).</code></pre></div>
   <tr><td><code>--on-conflict skip</code> (default)</td><td>The file keeps its name and appears as IGNORAR (skip) with the reason. You can omit this option because it is the default.</td></tr>
   <tr><td><code>--on-conflict number</code></td><td>The script adds a number at the end of the name: <code>foto (1).jpg</code>, <code>foto (2).jpg</code>… It picks the first number available.</td></tr>
 </table></div>
-<div class="code"><pre><code>python mega_rename.py "/Fotos" --delete-chars -2 2 --on-conflict number --dry-run</code></pre></div>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --delete-chars -2 2 --on-conflict number --dry-run</code></pre></div>
 <div class="code"><pre><code><span class="ok">RENOMEAR</span>  /Fotos/foto_A.jpg  -&gt;  foto.jpg
 <span class="ok">RENOMEAR</span>  /Fotos/foto_B.jpg  -&gt;  foto (1).jpg  <span class="c">('foto.jpg' já existia; numerado)</span></code></pre></div>
 <p>The second file gets a number because the requested name is already taken.</p>

@@ -1,29 +1,29 @@
-# Mega Renamer
+# MEGA Renamer
 
-*Read this in other languages: [English](README-en.md)*
+*Outros idiomas: [English](README-en.md) · [Español](README-es.md)*
 
 ---
 
-[Script Python](mega_rename.py) para renomear arquivos em lote no MEGA. Permite adicionar ou remover prefixos e sufixos, substituir texto e apagar caracteres por posição. Em arquivos, as operações preservam a última extensão.
+[Script Python](mega_renamer.py) para renomear arquivos em lote no MEGA. Permite adicionar ou remover prefixos e sufixos, substituir texto e apagar caracteres por posição. Em arquivos, as operações preservam a última extensão.
 
 ## Primeiros passos
 
 Instale o [Python 3](https://www.python.org/downloads/) e o [MEGAcmd](https://mega.io/cmd). Os comandos `mega-*` devem estar no PATH. No MEGAcmdShell, execute `login seu@email.com` e informe a senha quando solicitada. Abra um terminal na pasta que contém o script. No Linux e no macOS, use `python3` se necessário.
 
 ```sh
-python mega_rename.py /Fotos --count -r
-python mega_rename.py /Fotos --add-prefix IMG_ --ext .jpg --dry-run
+python mega_renamer.py /Fotos --count -r
+python mega_renamer.py /Fotos --add-prefix IMG_ --ext .jpg --dry-run
 ```
 
 O primeiro comando conta os arquivos da pasta remota e das subpastas. O segundo simula a adição de um prefixo aos arquivos JPG da pasta indicada. Confira a lista antes de retirar `--dry-run` e confirmar a renomeação.
 
-Use `--recursive` para percorrer subpastas e `--include-folders` para renomear também pastas. Em caso de conflito, o padrão é ignorar o item. Com `--on-conflict number`, o script acrescenta o primeiro número disponível. Consulte todas as opções com `python mega_rename.py --help`.
+Use `--recursive` para percorrer subpastas e `--include-folders` para renomear também pastas. Em caso de conflito, o padrão é ignorar o item. Com `--on-conflict number`, o script acrescenta o primeiro número disponível. Consulte todas as opções com `python mega_renamer.py --help`.
 
 ## Tutorial
 
 Baixe o HTML no idioma desejado e abra-o no navegador. O índice, a alternância de tema e os botões para copiar comandos funcionam no próprio arquivo.
 
-[Português](tutorial_mega_rename.html) · [Español](tutorial_mega_rename-es.html) · [English](tutorial_mega_rename-en.html)
+[Português](tutorial_mega_renamer.html) · [Español](tutorial_mega_renamer-es.html) · [English](tutorial_mega_renamer-en.html)
 
 ## 👤 Autoria e desenvolvimento
 
