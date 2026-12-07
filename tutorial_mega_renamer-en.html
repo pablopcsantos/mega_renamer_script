@@ -123,6 +123,7 @@ details[open] summary { margin-bottom: .2rem; }
     <li><a href="#login">Sign in to MEGA</a></li>
     <li><a href="#script">Save the script</a></li>
     <li><a href="#uso">How the command works</a></li>
+    <li><a href="#excluir">Exclude prefixes and suffixes</a></li>
     <li><a href="#opcoes">Available options</a></li>
     <li><a href="#substituir">Replace text</a></li>
     <li><a href="#posicao">Delete characters by position</a></li>
@@ -232,6 +233,8 @@ mega-ls /</code></pre></div>
 <h3>Filters and controls</h3>
 <div class="tbl"><table>
   <tr><th>Option</th><th>Effect</th></tr>
+  <tr><td><code>--exclude-prefix TXT</code></td><td>Skips entire files whose original names start with TXT. Repeat as needed.</td></tr>
+  <tr><td><code>--exclude-suffix TXT</code></td><td>Skips entire files whose original names end with TXT before the extension. Repeat as needed.</td></tr>
   <tr><td><code>--filter "*.jpg"</code></td><td>Processes only names matching the pattern.</td></tr>
   <tr><td><code>--ext .mp4</code></td><td>Processes only files with this extension.</td></tr>
   <tr><td><code>--longer-than N</code></td><td>Processes only names with <strong>more than</strong> <code>N</code> characters, excluding the extension. See <a href="#tamanho">Filter by filename length</a>.</td></tr>
@@ -245,6 +248,14 @@ mega-ls /</code></pre></div>
   <tr><td><code>-n</code> or <code>--dry-run</code></td><td>Previews the results without renaming anything.</td></tr>
   <tr><td><code>-y</code></td><td>Renames without prompting for confirmation.</td></tr>
 </table></div>
+
+<h2 id="excluir">Exclude prefixes and suffixes from a batch</h2>
+<p>Use these filters when some files already carry other prefixes or suffixes. Supply each marker separately by repeating the option. If any marker matches, the entire file is skipped — even if several rename operations are combined.</p>
+<p>Example: add <code>new_</code> only to files that do not start with <code>IMG_</code> or <code>old_</code>:</p>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-prefix new_ --exclude-prefix IMG_ --exclude-prefix old_ --dry-run</code></pre></div>
+<p>Example: add <code>_2026</code> without changing files that already end with <code>_2025</code> or <code>_final</code>:</p>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-suffix _2026 --exclude-suffix _2025 --exclude-suffix _final --dry-run</code></pre></div>
+<div class="note"><p>The check uses the <strong>original stem</strong> before any changes, excluding the extension. Prefixes must occur at the beginning and suffixes at the end. These are literal texts, not regular expressions. Matching is case-sensitive by default; use <code>--ignore-case</code> to change that. Exclusions also apply to filtered counts with <code>--count</code>. Always preview with <code>--dry-run</code>.</p></div>
 
 <h2 id="substituir">Replace text</h2>
 <p>The option <code>--replace</code> takes two values: the current text and its replacement. It replaces every occurrence in the name.</p>
@@ -465,6 +476,8 @@ Total: 2 a renomear, 1 ignorado(s).</code></pre></div>
   <li>If the resulting name would be empty, the file is skipped.</li>
 </ul>
 <p>You can therefore repeat the same prefix- or suffix-adding command. On the second run, files that already have it are skipped.</p>
+
+<p>The <code>--exclude-prefix</code> and <code>--exclude-suffix</code> filters skip the <strong>entire file</strong> when any specified marker matches the original name. In contrast, <code>--add-prefix</code> and <code>--add-suffix</code> only avoid repeating their own marker; other operations in the same command may still change that file.</p>
 
 <h2 id="conflitos">Name conflicts</h2>
 <p>The script <strong>checks for conflicts to avoid overwriting files</strong>. Before renaming, it checks whether the new name conflicts with another file or folder. This can happen in three ways:</p>
