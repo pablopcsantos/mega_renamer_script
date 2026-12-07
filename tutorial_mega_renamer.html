@@ -124,6 +124,7 @@ details[open] summary { margin-bottom: .2rem; }
     <li><a href="#script">Salvar o script</a></li>
     <li><a href="#uso">Como o comando funciona</a></li>
     <li><a href="#opcoes">Opções disponíveis</a></li>
+    <li><a href="#excluir">Excluir prefixos e sufixos</a></li>
     <li><a href="#substituir">Substituir textos</a></li>
     <li><a href="#posicao">Apagar caracteres por posição</a></li>
     <li><a href="#tamanho">Filtrar pelo tamanho do título</a></li>
@@ -139,7 +140,7 @@ details[open] summary { margin-bottom: .2rem; }
 
 <main>
 <h1>Renomear arquivos em lote no MEGA</h1>
-<p class="lead">Adicione ou remova prefixos, sufixos e trechos, substitua um texto por outro e apague caracteres por posição, em vários arquivos de uma vez, usando o MEGAcmd e o script <code>mega_renamer.py</code>. Arquivos que já têm o prefixo ou sufixo são ignorados.</p>
+<p class="lead">Adicione ou remova prefixos, sufixos e trechos, substitua um texto por outro e apague caracteres por posição, em vários arquivos de uma vez, usando o MEGAcmd e o script <code>mega_renamer.py</code>. A adição do mesmo prefixo ou sufixo não é repetida; filtros de exclusão permitem ignorar arquivos com outros marcadores.</p>
 
 <h2 id="preparar">Preparar o ambiente</h2>
 <p>Você precisa de duas ferramentas instaladas no computador:</p>
@@ -231,6 +232,8 @@ mega-ls /</code></pre></div>
 <h3>Filtros e controles</h3>
 <div class="tbl"><table>
   <tr><th>Opção</th><th>O que faz</th></tr>
+  <tr><td><code>--exclude-prefix TXT</code></td><td>Ignora completamente arquivos cujos nomes originais começam com TXT. Pode repetir.</td></tr>
+  <tr><td><code>--exclude-suffix TXT</code></td><td>Ignora completamente arquivos cujos nomes originais terminam com TXT, antes da extensão. Pode repetir.</td></tr>
   <tr><td><code>--filter "*.jpg"</code></td><td>Processa só os nomes que combinam com o padrão.</td></tr>
   <tr><td><code>--ext .mp4</code></td><td>Processa só arquivos com essa extensão.</td></tr>
   <tr><td><code>--longer-than N</code></td><td>Processa só títulos com <strong>mais de</strong> <code>N</code> caracteres, contados sem a extensão. Veja <a href="#tamanho">Filtrar pelo tamanho do título</a>.</td></tr>
@@ -244,6 +247,14 @@ mega-ls /</code></pre></div>
   <tr><td><code>-n</code> ou <code>--dry-run</code></td><td>Só mostra o resultado, sem renomear.</td></tr>
   <tr><td><code>-y</code></td><td>Não pede confirmação antes de renomear.</td></tr>
 </table></div>
+
+<h2 id="excluir">Excluir prefixos e sufixos do lote</h2>
+<p>Use estes filtros quando alguns arquivos já possuem prefixos ou sufixos diferentes dos que você pretende adicionar. Informe cada marcador separadamente, repetindo a opção. Se qualquer um deles corresponder, o arquivo inteiro será ignorado — mesmo quando você combina várias operações.</p>
+<p>Exemplo: adicionar <code>novo_</code> somente aos arquivos que não começam com <code>IMG_</code> ou <code>antigo_</code>:</p>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-prefix novo_ --exclude-prefix IMG_ --exclude-prefix antigo_ --dry-run</code></pre></div>
+<p>Exemplo: adicionar <code>_2026</code> sem alterar arquivos que já terminam em <code>_2025</code> ou <code>_final</code>:</p>
+<div class="code"><pre><code>python mega_renamer.py "/Fotos" --add-suffix _2026 --exclude-suffix _2025 --exclude-suffix _final --dry-run</code></pre></div>
+<div class="note"><p>A verificação usa o <strong>nome original</strong>, antes das transformações, sem a extensão. O prefixo deve aparecer no início e o sufixo no fim do nome. Não são expressões regulares. Por padrão, a comparação diferencia maiúsculas/minúsculas; acrescente <code>--ignore-case</code> para ignorar isso. As exclusões também são consideradas em <code>--count</code>. Sempre confira com <code>--dry-run</code>.</p></div>
 
 <h2 id="substituir">Substituir textos</h2>
 <p>O <code>--replace</code> recebe dois valores: o texto que existe hoje e o texto que vai entrar no lugar. Todas as ocorrências no nome são trocadas.</p>
@@ -459,6 +470,8 @@ Total: 2 a renomear, 1 ignorado(s).</code></pre></div>
   <li>Se o nome resultante ficaria vazio, o arquivo é ignorado.</li>
 </ul>
 <p>Por isso é seguro rodar o mesmo comando mais de uma vez: na segunda vez, tudo aparece como ignorado.</p>
+
+<p>Os filtros <code>--exclude-prefix</code> e <code>--exclude-suffix</code> ignoram <strong>todo o arquivo</strong> caso qualquer marcador informado combine com o nome original. Diferentemente disso, <code>--add-prefix</code> e <code>--add-suffix</code> apenas evitam repetir o próprio texto; outras operações no mesmo comando ainda podem alterar o nome.</p>
 
 <h2 id="conflitos">Nomes repetidos</h2>
 <p>O script <strong>nunca sobrescreve um arquivo</strong>. Antes de renomear qualquer coisa, ele confere se o novo nome vai bater com o de outro arquivo ou pasta. Isso pode acontecer de três formas:</p>

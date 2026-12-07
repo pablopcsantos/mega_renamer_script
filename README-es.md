@@ -17,6 +17,15 @@ python mega_renamer.py /Fotos --add-prefix IMG_ --ext .jpg --dry-run
 
 El primer comando cuenta los archivos de la carpeta remota y sus subcarpetas. El segundo simula la adición de un prefijo a los archivos JPG de la carpeta indicada. Revisa la lista antes de quitar `--dry-run` y confirmar los cambios de nombre.
 
+Para evitar duplicar identificadores en lotes mixtos, usa `--exclude-prefix` y/o `--exclude-suffix`. Puedes repetir cada opción para varios valores. Se omite **todo el archivo** si su nombre **original** (sin extensión) comienza o termina con **cualquiera** de los textos indicados. La comparación distingue mayúsculas y minúsculas, salvo que uses `--ignore-case`.
+
+```sh
+python mega_renamer.py /Fotos --add-prefix nuevo_ --exclude-prefix IMG_ --exclude-prefix antiguo_ --dry-run
+python mega_renamer.py /Fotos --add-suffix _2026 --exclude-suffix _2025 --exclude-suffix _final --dry-run
+```
+
+`--add-prefix` y `--add-suffix` ya evitan repetir **su propio** marcador; los nuevos filtros protegen nombres con **otros** marcadores. Las exclusiones también se aplican al recuento filtrado con `--count`.
+
 Usa `--recursive` para recorrer las subcarpetas y `--include-folders` para renombrar también las carpetas. Por defecto, el script omite los elementos cuyo nombre provocaría un conflicto. Con `--on-conflict number`, añade el primer número disponible. Consulta todas las opciones con `python mega_renamer.py --help`.
 
 ## Tutorial

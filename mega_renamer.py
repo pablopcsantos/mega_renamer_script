@@ -27,6 +27,8 @@ Funcionalidades:
   --remove-suffix X       remove sufixo (antes da extensão, se existir)
   --add-prefix X          adiciona prefixo (ignora se o nome já começa com X)
   --add-suffix X          adiciona sufixo ANTES da extensão (ignora se já termina com X)
+  --exclude-prefix X      ignora arquivos que começam com X (repetível)
+  --exclude-suffix X      ignora arquivos que terminam com X antes da extensão (repetível)
   --regex                 trata --replace e --remove-segment como expressão regular
   --on-conflict skip|number  o que fazer se o novo nome já existir:
                           skip (padrão) não renomeia; number usa 'nome (1).ext'
@@ -43,6 +45,10 @@ Filtro por tamanho do título (contado sem a extensão, antes de alterar):
   --shorter-than N        só processa títulos com MENOS de N caracteres
   Os dois podem ser usados juntos para definir uma faixa.
 
+Filtros --exclude-prefix e --exclude-suffix usam o nome ORIGINAL, antes de
+qualquer alteração, sem a extensão; se qualquer filtro combinar, o arquivo
+inteiro é ignorado, mesmo com várias operações no mesmo comando.
+
 Ordem de aplicação: delete-chars -> replace -> remove-segment
                     -> remove-prefix -> remove-suffix -> add-prefix -> add-suffix
 
@@ -55,6 +61,8 @@ Exemplos:
   python mega_renamer.py /Fotos --add-prefix futebol_ --dry-run
   python mega_renamer.py /Fotos --add-prefix futebol_ --filter "*.jpg"
   python mega_renamer.py /Fotos --remove-prefix IMG_ --add-suffix _2026
+  python mega_renamer.py /Fotos --add-suffix _2026 --exclude-suffix _2025 --exclude-suffix _final --dry-run
+  python mega_renamer.py /Fotos --add-prefix novo_ --exclude-prefix IMG_ --exclude-prefix antigo_ --dry-run
   python mega_renamer.py /Fotos --remove-segment " (1)" --remove-segment "copia"
   python mega_renamer.py /Fotos --replace "_" " " --replace "jogo" "partida"
   python mega_renamer.py /Fotos --delete-chars 1 4      (apaga os 4 primeiros)
@@ -210,6 +218,21 @@ def transform(name, is_dir, a):
 
 
 # --------------------------------------------------------------------------
+# Filtros por prefixo e sufixo do nome original
+# --------------------------------------------------------------------------
+def excluded_affix(name, is_dir, a):
+    """Motivo de exclusão, ou None. Verifica o nome ORIGINAL, sem extensão."""
+    stem = name if is_dir else os.path.splitext(name)[0]
+    for prefix in a.exclude_prefix or []:
+        if starts(stem, prefix, a.ignore_case):
+            return f"prefixo excluído '{prefix}'"
+    for suffix in a.exclude_suffix or []:
+        if ends(stem, suffix, a.ignore_case):
+            return f"sufixo excluído '{suffix}'"
+    return None
+
+
+# --------------------------------------------------------------------------
 # Planejamento e execução
 # --------------------------------------------------------------------------
 def title_length(name, is_dir):
@@ -338,6 +361,12 @@ def collect(remote_dir, a):
         if a.ext and not name.lower().endswith(a.ext.lower()):
             continue
 
+        # Exclusão sobre o nome original, antes de qualquer transformação.
+        exclusion = excluded_affix(name, is_dir, a)
+        if exclusion:
+            own_skipped.append((remote_dir, name, None, [exclusion]))
+            continue
+
         # filtro por tamanho do título (nome sem a extensão, antes de alterar)
         size = title_length(name, is_dir)
         if a.longer_than is not None and size <= a.longer_than:
@@ -369,6 +398,8 @@ def passes_filters(name, is_dir, a):
         return False
     if not is_dir and a.ext and not name.lower().endswith(a.ext.lower()):
         return False
+    if excluded_affix(name, is_dir, a):
+        return False
     size = title_length(name, is_dir)
     if a.longer_than is not None and size <= a.longer_than:
         return False
@@ -397,7 +428,8 @@ def run_count(a):
     rows = []
     count_tree(a.pasta, a, rows)
     filtered = any([a.filter, a.ext, a.longer_than is not None,
-                    a.shorter_than is not None])
+                    a.shorter_than is not None, a.exclude_prefix,
+                    a.exclude_suffix])
 
     print(f"\n=== Contagem: {a.pasta} {'(com subpastas)' if a.recursive else '(só esta pasta)'} ===\n")
     width = max(len(r[0]) for r in rows)
@@ -438,6 +470,12 @@ def main():
     p.add_argument("--remove-prefix", metavar="TXT")
     p.add_argument("--add-suffix", metavar="TXT")
     p.add_argument("--remove-suffix", metavar="TXT")
+    p.add_argument("--exclude-prefix", metavar="TXT", action="append",
+                   help="ignora inteiramente nomes que começam com TXT "
+                        "(antes das alterações; pode repetir)")
+    p.add_argument("--exclude-suffix", metavar="TXT", action="append",
+                   help="ignora inteiramente nomes que terminam em TXT, "
+                        "antes da extensão (pode repetir)")
     p.add_argument("--remove-segment", metavar="TXT", action="append",
                    help="trecho a remover (pode repetir)")
     p.add_argument("--replace", nargs=2, metavar=("DE", "PARA"), action="append",
@@ -483,6 +521,7 @@ def main():
     text_values = [v for pair in (a.replace or []) for v in pair]
     text_values += [a.add_prefix, a.remove_prefix, a.add_suffix,
                     a.remove_suffix] + list(a.remove_segment or [])
+    text_values += (a.exclude_prefix or []) + (a.exclude_suffix or [])
     for v in text_values:
         if v in options:
             p.error(
@@ -491,6 +530,10 @@ def main():
                 f"{v} foi lida como texto. Para apagar um trecho, use "
                 "--remove-segment \"TRECHO\" no lugar de --replace \"TRECHO\" \"\"."
             )
+
+    for opt in ("exclude_prefix", "exclude_suffix"):
+        if any(value == "" for value in getattr(a, opt) or []):
+            p.error(f"--{opt.replace('_', '-')} não aceita valor vazio")
 
     if a.delete_chars:
         parsed = []

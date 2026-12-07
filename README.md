@@ -17,6 +17,15 @@ python mega_renamer.py /Fotos --add-prefix IMG_ --ext .jpg --dry-run
 
 O primeiro comando conta os arquivos da pasta remota e das subpastas. O segundo simula a adição de um prefixo aos arquivos JPG da pasta indicada. Confira a lista antes de retirar `--dry-run` e confirmar a renomeação.
 
+Para evitar duplicar identificadores em lotes mistos, use `--exclude-prefix` e/ou `--exclude-suffix`. Cada opção pode ser repetida: se o nome original (sem a extensão) começar ou terminar com **qualquer** um dos textos indicados, o arquivo será totalmente ignorado. A comparação diferencia maiúsculas/minúsculas, a menos que você acrescente `--ignore-case`.
+
+```sh
+python mega_renamer.py /Fotos --add-prefix novo_ --exclude-prefix IMG_ --exclude-prefix antigo_ --dry-run
+python mega_renamer.py /Fotos --add-suffix _2026 --exclude-suffix _2025 --exclude-suffix _final --dry-run
+```
+
+O próprio `--add-prefix`/`--add-suffix` já evita repetir o **mesmo** texto; as novas opções protegem arquivos com **outros** marcadores. Os filtros também podem ser usados com `--count` para informar quantos arquivos passam neles.
+
 Use `--recursive` para percorrer subpastas e `--include-folders` para renomear também pastas. Em caso de conflito, o padrão é ignorar o item. Com `--on-conflict number`, o script acrescenta o primeiro número disponível. Consulte todas as opções com `python mega_renamer.py --help`.
 
 ## Tutorial

@@ -1,0 +1,9 @@
+stages:
+  - test
+
+unit_tests:
+  stage: test
+  image: python:3.12
+  script:
+    - python -m py_compile mega_renamer.py
+    - python -m unittest discover -s . -p 'test_*.py' -v
